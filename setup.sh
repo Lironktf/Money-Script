@@ -25,12 +25,11 @@ if [ $? -ne 0 ]; then
 fi
 
 echo ""
-echo "Installing Playwright browsers..."
-playwright install chromium
-
-if [ $? -ne 0 ]; then
-    echo "❌ Failed to install Playwright browsers."
-    exit 1
+echo "Checking for Google Chrome..."
+if command -v google-chrome &> /dev/null || command -v chrome &> /dev/null || [ -d "/Applications/Google Chrome.app" ]; then
+    echo "✓ Chrome found"
+else
+    echo "⚠️  Chrome not found. Please install from: https://www.google.com/chrome/"
 fi
 
 echo ""

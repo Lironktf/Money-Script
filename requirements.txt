@@ -1,1 +1,2 @@
-playwright==1.40.0
+undetected-chromedriver>=3.5.4
+selenium>=4.15.0

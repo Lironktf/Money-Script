@@ -2,6 +2,8 @@
 
 A Python script that scrapes Google Maps to find restaurants across Ontario, Canada with 100 or fewer reviews. Perfect for discovering small, mom-and-pop restaurants!
 
+Uses **undetected-chromedriver** to bypass Google's bot detection.
+
 ## Features
 
 - ✅ **Province-wide coverage** - Searches 30+ cities across Ontario
@@ -9,6 +11,7 @@ A Python script that scrapes Google Maps to find restaurants across Ontario, Can
 - ✅ **Comprehensive data** - Extracts name, address, phone, hours, and email (when available)
 - ✅ **CSV export** - Easy-to-use spreadsheet format
 - ✅ **Smart scraping** - Rate limiting and duplicate detection
+- ✅ **Stealth mode** - Uses undetected-chromedriver to avoid bot detection
 - ✅ **100% Free** - No API keys required
 
 ## Installation
@@ -19,21 +22,20 @@ Make sure you have Python 3.8 or higher installed:
 python3 --version
 ```
 
-### 2. Clone or Download this Repository
+### 2. Install Chrome Browser
+Make sure you have Google Chrome installed on your system. Download from: https://www.google.com/chrome/
+
+### 3. Clone or Download this Repository
 ```bash
 cd Money-Script
 ```
 
-### 3. Install Dependencies
+### 4. Install Dependencies
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Install Playwright Browsers
-After installing playwright, you need to install the browser:
-```bash
-playwright install chromium
-```
+The script uses `undetected-chromedriver` which automatically downloads the correct ChromeDriver version.
 
 ## Usage
 
@@ -104,15 +106,15 @@ ontario_restaurants_partial.csv
 - **Full province**: Set `MAX_CITIES = None` (takes several hours)
 
 ### Headless Mode
-To run without seeing the browser window, edit line 262:
+To run without seeing the browser window, edit line 67 in the script:
 ```python
-browser = p.chromium.launch(headless=True)  # Change False to True
+options.add_argument('--headless')  # Add this line
 ```
 
 ### Adjusting Delays
-To scrape faster (riskier) or slower (safer), modify line 34:
+To scrape faster (riskier) or slower (safer), modify line 31:
 ```python
-def __init__(self, max_reviews=100, delay_range=(3, 6)):  # (min, max) seconds
+def __init__(self, max_reviews=100, delay_range=(4, 7)):  # (min, max) seconds
 ```
 
 ### Cities Searched
@@ -129,18 +131,17 @@ You can edit the `ONTARIO_CITIES` list in the script to add or remove cities.
 ## Troubleshooting
 
 ### "TargetClosedError" or browser closes immediately
-This is Google detecting automation. The script now includes anti-detection measures, but if it still happens:
+The script now uses `undetected-chromedriver` which is much better at avoiding detection. If you still have issues:
 - **Don't close the browser window manually** - let the script control it
 - **Wait a few hours before retrying** - Google may have temporarily flagged your IP
 - **Use a VPN or different network** - switch to a different IP address
-- **Reduce scraping speed** - increase delay range to `(5, 10)` in line 26
+- **Reduce scraping speed** - increase delay range to `(5, 10)` in line 31
 - **Try fewer cities first** - set `MAX_CITIES = 1` to test
 
-### "playwright not found"
-```bash
-pip install playwright
-playwright install chromium
-```
+### "Chrome not found" or driver errors
+Make sure Google Chrome is installed:
+- Download from: https://www.google.com/chrome/
+- The script will automatically download the matching ChromeDriver version
 
 ### "No results loaded"
 - Google Maps may have changed their layout
@@ -150,14 +151,14 @@ playwright install chromium
 
 ### Script crashes/freezes
 - Reduce `MAX_CITIES` to a smaller number
-- Increase delay times in the script (line 26: `delay_range=(5, 10)`)
-- Run with `headless=False` to see what's happening
+- Increase delay times in the script (line 31: `delay_range=(5, 10)`)
+- Make sure you're not manually interacting with the browser
 - Check if you're being blocked by Google (CAPTCHA in browser)
 
 ### Very few results
 - Some small towns may not have many restaurants with <100 reviews
 - Try increasing `MAX_REVIEWS` to 200 or higher
-- The script may need to scroll more times (edit line 115)
+- The script may need to scroll more times (edit line 104)
 - Try different cities with more restaurants
 
 ## Important Notes
