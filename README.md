@@ -37,6 +37,9 @@ playwright install chromium
 
 ## Usage
 
+### ⚠️ Important: First Run
+When you first run the script, the browser will open. **DO NOT close it manually** - let the script control the browser. If Google detects automation and blocks you, wait a few hours or try a different network/VPN before retrying.
+
 ### Basic Usage
 Run the scraper with default settings (searches first 10 cities):
 ```bash
@@ -125,6 +128,14 @@ You can edit the `ONTARIO_CITIES` list in the script to add or remove cities.
 
 ## Troubleshooting
 
+### "TargetClosedError" or browser closes immediately
+This is Google detecting automation. The script now includes anti-detection measures, but if it still happens:
+- **Don't close the browser window manually** - let the script control it
+- **Wait a few hours before retrying** - Google may have temporarily flagged your IP
+- **Use a VPN or different network** - switch to a different IP address
+- **Reduce scraping speed** - increase delay range to `(5, 10)` in line 26
+- **Try fewer cities first** - set `MAX_CITIES = 1` to test
+
 ### "playwright not found"
 ```bash
 pip install playwright
@@ -135,16 +146,19 @@ playwright install chromium
 - Google Maps may have changed their layout
 - Try increasing the timeout in the script
 - Check your internet connection
+- Wait a few minutes and try again (might be rate-limited)
 
 ### Script crashes/freezes
 - Reduce `MAX_CITIES` to a smaller number
-- Increase delay times in the script
+- Increase delay times in the script (line 26: `delay_range=(5, 10)`)
 - Run with `headless=False` to see what's happening
+- Check if you're being blocked by Google (CAPTCHA in browser)
 
 ### Very few results
 - Some small towns may not have many restaurants with <100 reviews
 - Try increasing `MAX_REVIEWS` to 200 or higher
 - The script may need to scroll more times (edit line 115)
+- Try different cities with more restaurants
 
 ## Important Notes
 

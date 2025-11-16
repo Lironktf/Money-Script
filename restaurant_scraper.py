@@ -58,9 +58,21 @@ class RestaurantScraper:
 
         context = browser.new_context(
             viewport={'width': 1920, 'height': 1080},
-            user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
+            locale='en-CA',
+            timezone_id='America/Toronto'
         )
         page = context.new_page()
+
+        # Inject script to remove automation detection
+        page.add_init_script("""
+            Object.defineProperty(navigator, 'webdriver', {
+                get: () => undefined
+            });
+
+            // Remove Playwright-specific properties
+            delete navigator.__proto__.webdriver;
+        """)
 
         try:
             # Search for restaurants in the city
@@ -68,14 +80,24 @@ class RestaurantScraper:
             url = f"https://www.google.com/maps/search/{search_query.replace(' ', '+')}"
 
             print(f"Loading Google Maps for {city}...")
-            page.goto(url, wait_until='networkidle', timeout=30000)
-            self.random_delay()
+            try:
+                page.goto(url, wait_until='domcontentloaded', timeout=60000)
+                time.sleep(3)  # Give more time for page to fully load
+            except PlaywrightTimeout:
+                print(f"⚠️  Timeout loading page for {city}")
+                return
+            except Exception as e:
+                print(f"⚠️  Error loading page for {city}: {str(e)}")
+                return
 
             # Wait for results to load
             try:
-                page.wait_for_selector('div[role="feed"]', timeout=10000)
+                page.wait_for_selector('div[role="feed"]', timeout=15000)
             except PlaywrightTimeout:
                 print(f"⚠️  No results loaded for {city}")
+                return
+            except Exception as e:
+                print(f"⚠️  Error waiting for results: {str(e)}")
                 return
 
             # Scroll to load more results
@@ -140,11 +162,22 @@ class RestaurantScraper:
                         print(f"      ✓ Added: {name} ({restaurant_data['review_count']} reviews)")
 
                     # Go back to list
-                    page.go_back(wait_until='networkidle')
-                    time.sleep(1)
+                    try:
+                        page.go_back(wait_until='domcontentloaded', timeout=10000)
+                        time.sleep(1)
+                    except:
+                        # If go_back fails, reload the search page
+                        page.goto(url, wait_until='domcontentloaded', timeout=30000)
+                        time.sleep(2)
 
                 except Exception as e:
                     print(f"      ✗ Error processing restaurant: {str(e)}")
+                    # Try to return to search results
+                    try:
+                        page.goto(url, wait_until='domcontentloaded', timeout=30000)
+                        time.sleep(1)
+                    except:
+                        pass
                     continue
 
             print(f"\n✓ Completed {city}: Found {city_count} restaurants with ≤{self.max_reviews} reviews")
@@ -286,18 +319,40 @@ class RestaurantScraper:
 
         with sync_playwright() as p:
             print("\nLaunching browser...")
-            browser = p.chromium.launch(headless=False)  # Set to True for headless mode
+
+            # Launch browser with anti-detection arguments
+            browser = p.chromium.launch(
+                headless=False,  # Set to True for headless mode
+                args=[
+                    '--disable-blink-features=AutomationControlled',
+                    '--disable-dev-shm-usage',
+                    '--no-sandbox',
+                    '--disable-setuid-sandbox',
+                    '--disable-web-security',
+                    '--disable-features=IsolateOrigins,site-per-process',
+                    '--disable-site-isolation-trials'
+                ]
+            )
 
             try:
                 for city in cities:
-                    self.scrape_city(city, browser)
+                    try:
+                        self.scrape_city(city, browser)
+                    except Exception as e:
+                        print(f"⚠️  Failed to scrape {city}: {str(e)}")
+                        print("Continuing to next city...")
+                        continue
+
                     self.random_delay()
 
                     # Save progress periodically
                     if len(self.restaurants) > 0 and len(self.restaurants) % 20 == 0:
                         self.save_to_csv(f"ontario_restaurants_partial.csv")
 
+            except KeyboardInterrupt:
+                print("\n\n⚠️  Scraping interrupted by user")
             finally:
+                print("\nClosing browser...")
                 browser.close()
 
         # Final save
